@@ -1,0 +1,77 @@
+<%# JSONL viewer partial with pagination %>
+<%# locals: (node:, entries:, pagination:) %>
+
+<div class="jsonl-viewer" data-controller="jsonl" data-jsonl-path-value="<%= node_path_for(node) %>">
+  <%# Header %>
+  <div class="mb-6">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="p-2 bg-yellow-500/20 rounded-lg text-yellow-400">
+          <%= render partial: "explorer/node_icon", locals: { icon: "file-code" } %>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold text-white"><%= node.name %></h1>
+          <p class="text-sm text-gray-400"><%= pagination[:total] %> entries</p>
+        </div>
+      </div>
+
+      <%# Pagination controls %>
+      <div class="flex items-center gap-2">
+        <% if pagination[:has_previous] %>
+          <%= link_to "Previous",
+                node_path_for(node) + "?offset=#{pagination[:previous_offset]}",
+                class: "px-3 py-1.5 text-sm bg-gray-700 text-gray-200 rounded hover:bg-gray-600 transition-colors" %>
+        <% end %>
+
+        <span class="text-sm text-gray-400">
+          Page <%= pagination[:current_page] %> of <%= pagination[:total_pages] %>
+        </span>
+
+        <% if pagination[:has_next] %>
+          <%= link_to "Next",
+                node_path_for(node) + "?offset=#{pagination[:next_offset]}",
+                class: "px-3 py-1.5 text-sm bg-gray-700 text-gray-200 rounded hover:bg-gray-600 transition-colors" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <%# Entries list %>
+  <div class="space-y-3">
+    <% entries.each do |entry| %>
+      <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+        <%# Entry header %>
+        <div class="flex items-center justify-between px-4 py-2 bg-gray-800/50 border-b border-gray-700">
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-500">#<%= entry[:line_number] + 1 %></span>
+            <%= render partial: "explorer/jsonl_type_badge", locals: { type: entry[:type] } %>
+          </div>
+          <% if entry[:timestamp] %>
+            <span class="text-xs text-gray-500"><%= entry[:timestamp].strftime("%H:%M:%S") %></span>
+          <% end %>
+        </div>
+
+        <%# Entry content %>
+        <div class="p-4">
+          <pre class="text-xs text-gray-300 font-mono whitespace-pre-wrap overflow-x-auto"><%= JSON.pretty_generate(entry[:data]) %></pre>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Bottom pagination %>
+  <% if pagination[:total_pages] > 1 %>
+    <div class="mt-6 flex justify-center gap-2">
+      <% if pagination[:has_previous] %>
+        <%= link_to "Previous",
+              node_path_for(node) + "?offset=#{pagination[:previous_offset]}",
+              class: "px-4 py-2 text-sm bg-gray-700 text-gray-200 rounded hover:bg-gray-600 transition-colors" %>
+      <% end %>
+      <% if pagination[:has_next] %>
+        <%= link_to "Next",
+              node_path_for(node) + "?offset=#{pagination[:next_offset]}",
+              class: "px-4 py-2 text-sm bg-gray-700 text-gray-200 rounded hover:bg-gray-600 transition-colors" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

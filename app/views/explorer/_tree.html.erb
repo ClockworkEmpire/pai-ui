@@ -1,0 +1,58 @@
+<%# Recursive tree view partial %>
+<%# locals: (node:, depth: 0) %>
+<%
+  is_directory = node.directory?
+  has_children = is_directory && node.children.any?
+%>
+
+<div class="tree-node"
+     <% if is_directory && has_children %>
+       data-controller="tree"
+       data-tree-path-value="<%= node.path %>"
+       data-tree-expanded-value="false"
+     <% end %>>
+  <%# Node row %>
+  <div class="flex items-center group py-1 px-2 rounded hover:bg-gray-700/50 transition-colors cursor-pointer"
+       style="padding-left: <%= depth * 16 %>px;">
+
+    <%# Expand/collapse toggle for directories %>
+    <% if is_directory %>
+      <button type="button"
+              class="flex-shrink-0 w-5 h-5 flex items-center justify-center text-gray-500 hover:text-gray-300 transition-colors"
+              <% if has_children %>
+                data-action="click->tree#toggle"
+                data-tree-target="toggle"
+              <% end %>>
+        <% if has_children %>
+          <svg class="w-4 h-4 transform transition-transform duration-150"
+               data-tree-target="icon"
+               fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        <% end %>
+      </button>
+    <% else %>
+      <span class="flex-shrink-0 w-5"></span>
+    <% end %>
+
+    <%# Node link %>
+    <%= link_to node_path_for(node),
+          class: "flex items-center gap-2 flex-1 min-w-0 text-sm text-gray-300 group-hover:text-white" do %>
+      <%# Icon %>
+      <span class="flex-shrink-0 <%= is_directory ? 'text-indigo-400' : 'text-gray-400' %>">
+        <%= render partial: "explorer/node_icon", locals: { icon: node.icon } %>
+      </span>
+      <%# Name %>
+      <span class="truncate"><%= node.name %></span>
+    <% end %>
+  </div>
+
+  <%# Children (rendered recursively when expanded) %>
+  <% if is_directory && has_children %>
+    <div class="tree-children hidden" data-tree-target="children">
+      <% node.children.each do |child| %>
+        <%= render partial: "explorer/tree", locals: { node: child, depth: depth + 1 } %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

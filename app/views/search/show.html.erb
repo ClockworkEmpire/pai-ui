@@ -1,0 +1,117 @@
+<% content_for(:title) { @query.present? ? "Search: #{@query} - PAI UI" : "Search - PAI UI" } %>
+
+<%= turbo_frame_tag "main_content" do %>
+<div class="max-w-4xl mx-auto">
+  <%# Search Header %>
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-white mb-4">Search Files</h1>
+
+    <%# Search Form %>
+    <form action="/search" method="get" class="relative">
+      <div class="relative">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <input
+          type="text"
+          name="q"
+          value="<%= @query %>"
+          placeholder="Search by filename..."
+          class="block w-full pl-10 pr-12 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          autofocus
+        />
+        <% if @query.present? %>
+          <a href="/search" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-200">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </a>
+        <% end %>
+      </div>
+    </form>
+  </div>
+
+  <%# Results %>
+  <% if @query.present? %>
+    <div class="mb-4 text-sm text-gray-400">
+      <%= pluralize(@results.size, 'result') %> found
+      <% if @results.size >= 50 %>
+        <span class="text-gray-500">(showing first 50)</span>
+      <% end %>
+    </div>
+
+    <% if @results.any? %>
+      <div class="space-y-2">
+        <% @results.each do |result| %>
+          <%
+            # Build the link path based on root
+            link_path = "/#{result[:root]}/#{result[:path]}"
+            # Determine file extension for icon
+            ext = File.extname(result[:name]).delete('.').downcase
+            icon_type = case ext
+                        when 'md', 'txt' then 'file-text'
+                        when 'rb', 'js', 'ts', 'py', 'html', 'css', 'json', 'yml', 'yaml' then "file-#{ext}"
+                        when 'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp' then 'file-image'
+                        when 'pdf' then 'file-pdf'
+                        else 'file'
+                        end
+          %>
+          <a href="<%= link_path %>" class="block p-4 bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-750 hover:border-gray-600 transition-colors group">
+            <div class="flex items-start gap-3">
+              <%# File Icon %>
+              <div class="flex-shrink-0 text-gray-400 group-hover:text-indigo-400 transition-colors">
+                <%= render partial: "explorer/node_icon", locals: { icon: icon_type } %>
+              </div>
+
+              <%# File Info %>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-white group-hover:text-indigo-300 transition-colors truncate">
+                    <%= result[:name] %>
+                  </span>
+                  <span class="flex-shrink-0 px-2 py-0.5 text-xs rounded bg-gray-700 text-gray-300">
+                    <%= result[:root] %>
+                  </span>
+                </div>
+                <div class="mt-1 text-sm text-gray-500 truncate">
+                  <%= result[:path] %>
+                </div>
+                <div class="mt-1 text-xs text-gray-600">
+                  Modified <%= time_ago_in_words(result[:mtime]) %> ago
+                </div>
+              </div>
+
+              <%# Arrow %>
+              <div class="flex-shrink-0 text-gray-600 group-hover:text-gray-400 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </div>
+          </a>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="text-center py-12">
+        <svg class="mx-auto h-12 w-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <h3 class="mt-4 text-lg font-medium text-gray-300">No results found</h3>
+        <p class="mt-2 text-sm text-gray-500">Try a different search term</p>
+      </div>
+    <% end %>
+  <% else %>
+    <%# Empty state %>
+    <div class="text-center py-12">
+      <svg class="mx-auto h-12 w-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <h3 class="mt-4 text-lg font-medium text-gray-300">Search your files</h3>
+      <p class="mt-2 text-sm text-gray-500">Enter a filename to search across all PAI directories</p>
+      <p class="mt-1 text-xs text-gray-600">Tip: Press <kbd class="px-1.5 py-0.5 bg-gray-700 rounded text-gray-400">Cmd+K</kbd> or <kbd class="px-1.5 py-0.5 bg-gray-700 rounded text-gray-400">Ctrl+K</kbd> to focus search</p>
+    </div>
+  <% end %>
+</div>
+<% end %>

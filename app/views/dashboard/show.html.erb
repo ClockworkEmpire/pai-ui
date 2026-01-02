@@ -1,0 +1,99 @@
+<% content_for(:title) { "Dashboard - PAI UI" } %>
+
+<%= turbo_frame_tag "main_content" do %>
+<div class="max-w-6xl mx-auto">
+  <%# Header %>
+  <div class="mb-6 md:mb-8">
+    <h1 class="text-2xl md:text-3xl font-bold text-white">Dashboard</h1>
+    <p class="mt-1 md:mt-2 text-sm md:text-base text-gray-400">Overview of your Personal AI Infrastructure</p>
+  </div>
+
+  <%# Roots Grid %>
+  <div class="mb-10">
+    <h2 class="text-lg font-semibold text-gray-300 mb-4">Roots</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <% @roots.each do |root| %>
+        <% if root[:exists] %>
+          <%= link_to "/#{root[:name]}",
+                class: "block bg-gray-800 rounded-lg p-5 border border-gray-700 hover:border-indigo-500 hover:bg-gray-800/80 transition-all group",
+                data: { turbo_frame: "main_content" } do %>
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-3">
+                <div class="p-2 bg-indigo-500/20 rounded-lg text-indigo-400 group-hover:bg-indigo-500/30 transition-colors">
+                  <%= render partial: "dashboard/root_icon", locals: { root: root[:name] } %>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-white capitalize"><%= root[:name] %></h3>
+                  <p class="text-sm text-gray-400"><%= pluralize(root[:file_count], "file") %></p>
+                </div>
+              </div>
+              <svg class="w-5 h-5 text-gray-500 group-hover:text-indigo-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+
+            <% if root[:recent_file] %>
+              <div class="mt-4 pt-4 border-t border-gray-700">
+                <p class="text-xs text-gray-500">Most recent</p>
+                <p class="text-sm text-gray-300 truncate mt-1"><%= root[:recent_file][:name] %></p>
+                <p class="text-xs text-gray-500 mt-1"><%= time_ago_in_words(root[:recent_file][:mtime]) %> ago</p>
+              </div>
+            <% end %>
+          <% end %>
+        <% else %>
+          <div class="bg-gray-800/50 rounded-lg p-5 border border-gray-700/50 opacity-60">
+            <div class="flex items-center gap-3">
+              <div class="p-2 bg-gray-700/50 rounded-lg text-gray-500">
+                <%= render partial: "dashboard/root_icon", locals: { root: root[:name] } %>
+              </div>
+              <div>
+                <h3 class="font-semibold text-gray-400 capitalize"><%= root[:name] %></h3>
+                <p class="text-sm text-gray-500">Not found</p>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Recent Files %>
+  <div>
+    <h2 class="text-lg font-semibold text-gray-300 mb-4">Recent Activity</h2>
+    <% if @recent_files.any? %>
+      <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+        <ul class="divide-y divide-gray-700">
+          <% @recent_files.each do |file| %>
+            <li>
+              <%= link_to "/#{file[:root]}/#{file[:relative_path]}",
+                    class: "flex items-center gap-4 px-4 py-3 hover:bg-gray-700/50 transition-colors",
+                    data: { turbo_frame: "main_content" } do %>
+                <div class="flex-shrink-0">
+                  <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-white truncate"><%= file[:name] %></p>
+                  <p class="text-xs text-gray-500 truncate"><%= file[:root] %>/<%= file[:relative_path] %></p>
+                </div>
+                <div class="flex-shrink-0 text-right">
+                  <p class="text-xs text-gray-400"><%= time_ago_in_words(file[:mtime]) %> ago</p>
+                </div>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% else %>
+      <div class="bg-gray-800 rounded-lg border border-gray-700 p-8 text-center">
+        <svg class="w-12 h-12 text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+        </svg>
+        <p class="text-gray-400">No recent files found</p>
+        <p class="text-sm text-gray-500 mt-1">Files will appear here as you create and modify them</p>
+      </div>
+    <% end %>
+  </div>
+</div>
+<% end %>

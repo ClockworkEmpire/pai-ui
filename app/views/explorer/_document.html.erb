@@ -1,0 +1,58 @@
+<%# Document viewer partial %>
+<%# locals: (node:) %>
+<%
+  content = node.content
+  parsed = FrontmatterParser.parse(content)
+  frontmatter = parsed[:frontmatter]
+  body = parsed[:content]
+
+  is_markdown = %w[md markdown].include?(node.extension)
+  is_code = %w[rb js ts py json yaml yml html erb css scss sql sh bash].include?(node.extension)
+%>
+
+<div class="document-viewer">
+  <%# Document header %>
+  <div class="mb-6">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-indigo-500/20 rounded-lg text-indigo-400">
+        <%= render partial: "explorer/node_icon", locals: { icon: node.icon } %>
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold text-white"><%= node.name %></h1>
+        <div class="flex items-center gap-4 text-sm text-gray-400 mt-1">
+          <span><%= number_to_human_size(node.size || 0) %></span>
+          <% if node.mtime %>
+            <span>Modified <%= time_ago_in_words(node.mtime) %> ago</span>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%# Frontmatter metadata (if present) %>
+  <% if frontmatter.present? %>
+    <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 mb-6">
+      <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Metadata</h3>
+      <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+        <% frontmatter.each do |key, value| %>
+          <dt class="text-gray-400"><%= key.to_s.titleize %></dt>
+          <dd class="text-gray-200"><%= value.is_a?(Array) ? value.join(", ") : value %></dd>
+        <% end %>
+      </dl>
+    </div>
+  <% end %>
+
+  <%# Document content %>
+  <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
+    <% if is_markdown %>
+      <div class="prose prose-invert prose-sm max-w-none p-6">
+        <%= MarkdownRenderer.render(body) %>
+      </div>
+    <% elsif is_code %>
+      <%= MarkdownRenderer.highlight_code(content, MarkdownRenderer.lexer_for_extension(node.extension)) %>
+    <% else %>
+      <%# Plain text %>
+      <pre class="p-6 text-sm text-gray-300 font-mono whitespace-pre-wrap overflow-x-auto"><%= content %></pre>
+    <% end %>
+  </div>
+</div>
